@@ -9,7 +9,8 @@ import {
 	syncId,
 	syncLaeleId,
 	token,
-	mhapokeId,
+  mhapokeId,
+ exCharmsID,
 	TAE,
 } from './src/config.json';
 
@@ -89,10 +90,16 @@ const rest = new REST().setToken(token);
 		const data4: any = await rest.put(
 			Routes.applicationGuildCommands(clientId, syncLaeleId),
 			{ body: commands },
-		);
+    );
 
 		const data5: any = await rest.put(
 			Routes.applicationGuildCommands(clientId, TAE),
+			{ body: commands },
+    );
+
+		// Deploy to sixth guild (exCharmID)
+		const data6: any = await rest.put(
+			Routes.applicationGuildCommands(clientId, exCharmsID),
 			{ body: commands },
 		);
 
@@ -101,7 +108,8 @@ const rest = new REST().setToken(token);
 				`Successfully reloaded ${dataO.length} application (/) commands for guild ${outbackguildId} | Outback Server.` +
 				`\nSuccessfully reloaded ${data1.length} application (/) commands for guild ${syncId} | Sync Server.` +
 				`\nSuccessfully reloaded ${data3.length} application (/) commands for guild ${mhapokeId} | MHA Server.` +
-				`\nSuccessfully reloaded ${data4.length} application (/) commands for guild ${syncLaeleId} | Laele Server.`,
+      `\nSuccessfully reloaded ${data4.length} application (/) commands for guild ${syncLaeleId} | Laele Server.`,
+      `\nSuccessfully reloaded ${data6.length} application (/) commands for guild ${exCharmsID} | exCharms Server.`,
 			`\nSuccessfully reloaded ${data5.length} application (/) commands for guild ${TAE}.`,
 		);
 	} catch (error) {
