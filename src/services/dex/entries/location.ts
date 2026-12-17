@@ -1,4 +1,3 @@
-
 import {
   SlashCommandStringOption,
   type SlashCommandSubcommandBuilder,
@@ -10,7 +9,7 @@ import { createLocationEmbed } from "~/components/embeds/createLocationEmbed";
 import { locationPaginationList } from "~/components/pagination/locationPagination";
 
 import { locationSearchService } from "~/services/dex/fuzzy-search/locationSearchService";
-import locationAreasData from "../../../../public/json/location-areas-list.json"
+import locationAreasData from "../../../../public/json/location-areas-list.json";
 import type { LocationAreaInfo } from "~/api/dataExtraction/extractLocationAreaInfo";
 
 const locationAreas = locationAreasData as unknown as LocationAreaInfo[];
@@ -47,10 +46,10 @@ export async function autocompleteLocation(
 export async function executeLocation(
   interaction: ChatInputCommandInteraction,
 ) {
-  const locationName = interaction.options.getString("name", true);
+  await interaction.deferReply();
 
   try {
-    await interaction.deferReply();
+    const locationName = interaction.options.getString("name", true);
 
     const locationInfo = locationSearchService.getByName(locationName);
 
@@ -61,15 +60,34 @@ export async function executeLocation(
       return;
     }
 
+    console.log(
+      "Selected location:",
+      locationInfo.name,
+      "w/ ID:",
+      locationInfo.id,
+    );
+    console.log("Location areas in dataset:", locationAreas.length);
+
     const areas = locationAreas.filter(
-         (area) => area.location === locationInfo.name,
-       );
+      (area) => area.location_id === locationInfo.id,
+    );
 
-    const embed = createLocationEmbed(locationInfo);
+    console.log("Matched areas:", areas.length);
+    console.log(
+      "Area names:",
+      areas.map((area) => area.name),
+    );
 
-    await interaction.editReply({
-      embeds: [embed],
-    });
+    console.log(
+      "Total encounters:",
+      areas.reduce((total, area) => total + area.pokemon_encounters.length, 0),
+    );
+
+    // const embed = createLocationEmbed(locationInfo);
+
+    // await interaction.editReply({
+    //   embeds: [embed],
+    // });
 
     await locationPaginationList({
       interaction,
@@ -79,10 +97,12 @@ export async function executeLocation(
   } catch (error) {
     console.error("Error fetching location data:", error);
 
-    await interaction.editReply({
-      content: "An error occurred while retrieving location information.",
-      embeds: [],
-      components: [],
-    });
+    if (interaction.deferred || interaction.replied) {
+      await interaction.editReply({
+        content: "An error occurred while retrieving location information.",
+        embeds: [],
+        components: [],
+      });
+    }
   }
 }

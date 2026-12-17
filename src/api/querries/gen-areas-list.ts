@@ -12,7 +12,8 @@ const fetchAllLocationAreas = async () => {
 		// Collect unique areas from the generated location dataset
 		const areas = locations.flatMap((location) =>
 			location.areas.map((area) => ({
-				name: area.name,
+        name: area.name,
+				location_id: location.id,
 				location: location.name,
 				region: location.region,
 			})),
@@ -28,7 +29,7 @@ const fetchAllLocationAreas = async () => {
 						`https://pokeapi.co/api/v2/location-area/${area.name}`,
 					);
 
-					return extractLocationAreaInfo(details);
+					return extractLocationAreaInfo(details, { location_id: area.location_id,});
 				} catch (err) {
 					const message =
 						err instanceof Error ? err.message : String(err);

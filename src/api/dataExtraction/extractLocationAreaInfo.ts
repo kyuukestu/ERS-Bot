@@ -6,13 +6,21 @@ import { formatName } from "~/utility/formatting/formatName";
 
 export type LocationAreaInfo = ReturnType<typeof extractLocationAreaInfo>;
 
-export const extractLocationAreaInfo = (rawData: unknown) => {
+export const extractLocationAreaInfo = (
+  rawData: unknown,
+  parent: {
+    location_id: number;
+  },
+) => {
   const data = LocationAreaDataScema.parse(rawData);
 
   return {
     id: data.id,
     name: formatName(data.name),
     game_index: data.game_index,
+    location_id: parent.location_id,
+    location: parent.location,
+    region: parent.region,
     encounter_method_rates: data.encounter_method_rates.map((encounter) => ({
       encounter_method: formatName(encounter.encounter_method.name),
       version_details: encounter.version_details.map((version) => ({
@@ -20,7 +28,6 @@ export const extractLocationAreaInfo = (rawData: unknown) => {
         rate: version.rate,
       })),
     })),
-    location: data.location.name,
     names: data.names.map((name) => ({
       name: name.name,
       language: name.language.name,

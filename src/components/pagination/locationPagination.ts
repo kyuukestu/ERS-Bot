@@ -6,8 +6,9 @@ import {
   EmbedBuilder,
 } from "discord.js";
 
-import type { LocationInfo } from "~/api/dataExtraction/extractLocationInfo"; 
-import type { LocationAreaInfo } from "~/api/dataExtraction/extractLocationAreaInfo"
+import type { LocationInfo } from "~/api/dataExtraction/extractLocationInfo";
+import type { LocationAreaInfo } from "~/api/dataExtraction/extractLocationAreaInfo";
+import { formatName } from "~/utility/formatting/formatName";
 
 interface LocationPaginationOptions {
   interaction: ChatInputCommandInteraction;
@@ -15,50 +16,78 @@ interface LocationPaginationOptions {
   areas: LocationAreaInfo[];
 }
 
-interface EncounterEntry {
-  pokemon: string;
-  area: string;
-  version: string;
-  maxChance: number;
-  minLevel: number;
-  maxLevel: number;
-  chance: number;
-  method: string;
-  conditions: string[];
-}
+const aggregateAreaEncounters = (area: LocationAreaInfo): string[] => {
+  return [
+    ...new Set(area.pokemon_encounters.map((encounter) => encounter.pokemon)),
+  ];
+};
 
-const PAGE_SIZE = 10;
+const buildAreaFields = (area: LocationAreaInfo) => {
+  const pokemon = aggregateAreaEncounters(area);
+
+  return {
+    name: area.name,
+    value: pokemon.length
+      ? formatName(pokemon).join("\n")
+      : "No encounters available.",
+  };
+};
+
+const buildEncounterPages = (
+  areaFields: { name: string; value: string }[],
+  location: LocationInfo,
+) => {
+  const fieldsPerPage = 25;
+  const maxEmbedCharacters = 5800;
+
+  const fieldPages: {
+    name: string;
+    value: string;
+  }[][] = [];
+
+  let currentFields: { name: string; value: string }[] = [];
+  let currentCharacters = 0;
+
+  for (const field of areaFields) {
+    const fieldCharacters = field.name.length + field.value.length;
+
+    if (
+      currentFields.length >= fieldsPerPage ||
+      currentCharacters + fieldCharacters > maxEmbedCharacters
+    ) {
+      fieldPages.push(currentFields);
+      currentFields = [];
+      currentCharacters = 0;
+    }
+
+    currentFields.push(field);
+    currentCharacters += fieldCharacters;
+  }
+
+  if (currentFields.length) {
+    fieldPages.push(currentFields);
+  }
+
+  return fieldPages.map((fields) =>
+    new EmbedBuilder()
+      .setColor(0x3498db)
+      .setTitle(`${location.name} - Encounters`)
+      .addFields(fields)
+      .setFooter({
+        text: `Location ID: ${location.id}`,
+      }),
+  );
+};
 
 export const locationPaginationList = async ({
   interaction,
   location,
   areas,
 }: LocationPaginationOptions) => {
-  const encounters: EncounterEntry[] = areas.flatMap((area) =>
-    area.pokemon_encounters.flatMap((pokemon) =>
-      pokemon.version_details.flatMap((version) =>
-        version.encounter_details.map((detail) => ({
-          pokemon: pokemon.pokemon,
-          area: area.name,
-          version: version.version,
-          maxChance: version.max_chance,
-          minLevel: detail.min_level,
-          maxLevel: detail.max_level,
-          chance: detail.chance,
-          method: detail.method,
-          conditions: detail.condition_values,
-        })),
-      ),
-    ),
+  const totalPokemon = areas.reduce(
+    (total, area) => total + aggregateAreaEncounters(area).length,
+    0,
   );
-
-  const pages: EncounterEntry[][] = [];
-
-  for (let i = 0; i < encounters.length; i += PAGE_SIZE) {
-    pages.push(encounters.slice(i, i + PAGE_SIZE));
-  }
-
-  let currentPage = 0;
 
   const buildLocationEmbed = () =>
     new EmbedBuilder()
@@ -70,51 +99,28 @@ export const locationPaginationList = async ({
           `**Game Indices:** ${
             location.game_indices.length
               ? location.game_indices
-                  .map((entry) =>
-                    `${entry.game_index} (${entry.generation.name})`,
+                  .map(
+                    (entry) => `${entry.game_index} (${entry.generation.name})`,
                   )
                   .join(", ")
               : "None"
           }`,
           `**Areas:** ${
             location.areas.length
-              ? location.areas.map((area) => area.name).join(", ")
+              ? location.areas.map((area) => formatName(area.name)).join(", ")
               : "None"
           }`,
-          `**Total Pokémon Encounters:** ${encounters.length}`,
+          `**Total Pokémon Entries:** ${totalPokemon}`,
         ].join("\n\n"),
       );
 
-  const buildEncounterEmbed = (page: number) => {
-    const description = pages[page]
-      .map((encounter) => {
-        const level =
-          encounter.minLevel === encounter.maxLevel
-            ? `${encounter.minLevel}`
-            : `${encounter.minLevel}-${encounter.maxLevel}`;
+  const areaFields = areas.flatMap(buildAreaFields);
 
-        return [
-          `**${encounter.pokemon}**`,
-          `Area: ${encounter.area}`,
-          `Version: ${encounter.version}`,
-          `Method: ${encounter.method}`,
-          `Level: ${level}`,
-          `Chance: ${encounter.chance}%`,
-          encounter.conditions.length
-            ? `Conditions: ${encounter.conditions.join(", ")}`
-            : null,
-        ].filter(Boolean).join("\n");
-      })
-      .join("\n\n");
+  const encounterEmbeds = buildEncounterPages(areaFields, location);
 
-    return new EmbedBuilder()
-      .setColor(0x3498db)
-      .setTitle(`${location.name} | Pokémon Encounters`)
-      .setDescription(description)
-      .setFooter({
-        text: `Page ${page + 2}/${pages.length + 1}`,
-      });
-  };
+  const pages = [buildLocationEmbed(), ...encounterEmbeds];
+
+  let currentPage = 0;
 
   const buildRow = () =>
     new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -128,13 +134,10 @@ export const locationPaginationList = async ({
         .setCustomId("location_next")
         .setLabel("Next")
         .setStyle(ButtonStyle.Secondary)
-        .setDisabled(currentPage === pages.length),
+        .setDisabled(currentPage === pages.length - 1),
     );
 
-  const buildCurrentEmbed = () =>
-    currentPage === 0
-      ? buildLocationEmbed()
-      : buildEncounterEmbed(currentPage - 1);
+  const buildCurrentEmbed = () => pages[currentPage];
 
   await interaction.editReply({
     embeds: [buildCurrentEmbed()],
