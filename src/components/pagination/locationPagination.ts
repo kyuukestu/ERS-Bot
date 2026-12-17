@@ -26,9 +26,9 @@ const buildAreaFields = (area: LocationAreaInfo) => {
   const pokemon = aggregateAreaEncounters(area);
 
   return {
-    name: area.name,
+    name: formatName(area.name),
     value: pokemon.length
-      ? formatName(pokemon).join("\n")
+      ? pokemon.map((name) => formatName(name)).join("\n")
       : "No encounters available.",
   };
 };
