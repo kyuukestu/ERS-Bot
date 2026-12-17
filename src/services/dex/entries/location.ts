@@ -5,7 +5,6 @@ import {
   type ChatInputCommandInteraction,
 } from "discord.js";
 
-import { createLocationEmbed } from "~/components/embeds/createLocationEmbed";
 import { locationPaginationList } from "~/components/pagination/locationPagination";
 
 import { locationSearchService } from "~/services/dex/fuzzy-search/locationSearchService";
@@ -18,8 +17,8 @@ export const buildLocationSubcommand = (
   subcommand: SlashCommandSubcommandBuilder,
 ) =>
   subcommand
-    .setName("location")
-    .setDescription("Provides information about a Location.")
+    .setName("location-encounters")
+    .setDescription("Provides information about a Pokemon Encounters at a Location.")
     .addStringOption((option: SlashCommandStringOption) =>
       option
         .setName("name")
