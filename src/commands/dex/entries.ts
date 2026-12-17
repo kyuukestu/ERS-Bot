@@ -23,6 +23,11 @@ import {
   executeMove,
   autocompleteMove,
 } from "~/services/dex/entries/moves";
+import {
+  buildLocationSubcommand,
+  executeLocation,
+  autocompleteLocation,
+} from "~/services/dex/entries/location";
 
 export default {
   data: new SlashCommandBuilder()
@@ -31,7 +36,8 @@ export default {
     .addSubcommand(buildPokemonSubcommand)
     .addSubcommand(buildAbilitySubcommand)
     .addSubcommand(buildItemSubcommand)
-    .addSubcommand(buildMoveSubcommand),
+    .addSubcommand(buildMoveSubcommand)
+    .addSubcommand(buildLocationSubcommand),
 
   async autocomplete(interaction: AutocompleteInteraction) {
     const subcommand = interaction.options.getSubcommand();
@@ -48,6 +54,9 @@ export default {
         break;
       case "move":
         await autocompleteMove(interaction);
+        break;
+      case "location":
+        await autocompleteLocation(interaction);
         break;
     }
   },
@@ -66,6 +75,9 @@ export default {
         break;
       case "move":
         await executeMove(interaction);
+        break;
+      case "location":
+        await executeLocation(interaction);
         break;
     }
   },
