@@ -136,7 +136,7 @@ export const locationPaginationList = async ({
       ? buildLocationEmbed()
       : buildEncounterEmbed(currentPage - 1);
 
-  await interaction.reply({
+  await interaction.editReply({
     embeds: [buildCurrentEmbed()],
     components: [buildRow()],
   });
