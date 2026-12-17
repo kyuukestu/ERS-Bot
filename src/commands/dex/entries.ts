@@ -55,7 +55,7 @@ export default {
       case "move":
         await autocompleteMove(interaction);
         break;
-      case "location":
+      case "location-encounters":
         await autocompleteLocation(interaction);
         break;
     }
@@ -76,7 +76,7 @@ export default {
       case "move":
         await executeMove(interaction);
         break;
-      case "location":
+      case "location-encounters":
         await executeLocation(interaction);
         break;
     }
